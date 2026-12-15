@@ -1,0 +1,133 @@
+# dotnet-learning
+
+Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from Node / TypeScript / NestJS. One folder per day, each with small runnable projects and comments explaining the code.
+
+- **The plan:** [docs/learning-plan.md](docs/learning-plan.md): daily topics, builds and links to the official docs
+- **Node → C# notes:** [docs/node-vs-csharp.md](docs/node-vs-csharp.md): one-line translations for every new idea
+
+```
+dotnet-learning/
+├── docs/
+│   ├── learning-plan.md      the 3-week plan
+│   └── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
+├── global.json               pins the .NET 10 SDK (even if .NET 11 is installed)
+├── docker-compose.yml        local SQL Server for Week 2+
+├── setup.sh                  installs/checks everything below
+├── week1-csharp/day01..day05 the language (console apps)
+├── week2-webapi/day06..day10 ASP.NET Core Web API + EF Core
+└── week3-production/day11..day15
+```
+
+## How to run any example
+
+Every folder with a `.csproj` file is a project. From the repo root:
+
+```bash
+dotnet run --project week1-csharp/day04/linq-katas
+```
+
+or `cd` into the folder and run `dotnet run` (or `dotnet watch` for the Web APIs, which restarts on every save).
+Projects that read input (`tip-calculator`, `calculator-exercise`) need a real terminal, not the debugger.
+
+## Study index
+
+### Week 1 — C# language
+
+| Day | Project | What it shows |
+| --- | --- | --- |
+| 1 | `day01/Hello` | First program, strings and string methods |
+| 1 | `day01/numbers` | `int`, `double`, `decimal`, operator precedence |
+| 1 | `day01/types-and-strings` | All built-in types, `var`, interpolation, raw strings `"""`, `switch` statement vs expression, loops |
+| 1 | `day01/branches-loops` | `if`, `&&`/`\|\|`, `while`, `do-while`, `for`, nested loops |
+| 1 | `day01/list` | `List<T>` basics |
+| 1 | `day01/calculator-exercise` | Reading input, `switch` |
+| 1 | `day01/tip-calculator` | **Build:** CLI tip calculator with `Console.ReadLine` + `TryParse` |
+| 1 | `day01/tuples-and-types` | Tuples, `with`, a first `record` |
+| 1 | `day01/pattern-matching` | Parsing text, `is` patterns, iterator (`yield return`), `switch` expression |
+| 2 | `day02/classes` | A class with a primary constructor |
+| 2 | `day02/methods` | 16 ways to write a method: expression-bodied, `params`, `out`, `ref`, lambdas, generics, async, extension methods, `Func`-heavy signatures |
+| 2 | `day02/types-in-depth` | Encapsulation, `get/set/init`, primary constructors, records, `struct` vs `class`, `==`, `static`, `const` vs `readonly`, access modifiers |
+| 2 | `day02/library-domain` | **Build:** Book / Member / Loan with classes, records and a record struct |
+| 3 | `day03/inheritance-and-interfaces` | `abstract`, `virtual`/`override`, interfaces, `sealed`, composition over inheritance |
+| 3 | `day03/generics-and-nullability` | `List<T>`, `Dictionary`, generic methods/classes, constraints, `string?`, `?.`, `??`, `??=`, `!` |
+| 3 | `day03/patterns-advanced` | Enums, relational/logical/type/property/list patterns |
+| 3 | `day03/library-repository` | **Build:** `IRepository<T>` + in-memory implementation |
+| 4 | `day04/collections` | Array, `List`, `Dictionary`, `HashSet`, `IEnumerable` vs `IList` vs `IReadOnlyList` |
+| 4 | `day04/linq-katas` | **Build:** 15 LINQ katas on loans + deferred execution |
+| 4 | `day04/delegates-events-extensions` | `Func`/`Action`, custom delegates, events, extension methods, C# 14 `extension` blocks |
+| 5 | `day05/async-programming` | `Task`, `async`/`await`, `WhenAll`, `WhenAny`, errors, `CancellationToken`, a real-world example |
+| 5 | `day05/exceptions-and-disposal` | `try/catch/finally`, custom exceptions, `when` filters, `throw;`, `using`, `await using` |
+| 5 | `day05/http-json-parallel` | **Build:** `HttpClient` + `System.Text.Json`, 3 endpoints in parallel (needs internet) |
+
+### Week 2 — Web API
+
+| Day | Project | What it shows |
+| --- | --- | --- |
+| 6 | `day06/LibraryApi` | **Build:** controller-based CRUD API (`/api/books`), `IRepository<T>`, DI, 404/201, Swagger UI, `.http` file |
+| 6 | `day06/MinimalApi` | The same CRUD as a Minimal API: route groups, `TypedResults`, `Results<Ok<T>, NotFound>` |
+| 7 | `day07/LibraryApi` | **Build:** `BookService` behind an interface, Scoped vs Singleton, `appsettings` layers, `IOptions<T>` paging, `ILogger<T>`, User Secrets |
+
+Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
+
+> **Day 7 User Secret.** `day07/LibraryApi` reads an optional `Library:CoversApiKey`. It isn't committed. To try it, run inside the project folder:
+> `dotnet user-secrets set "Library:CoversApiKey" "any-test-value"`
+
+## Setup (about 1 hour)
+
+### 1. Run the setup script
+
+```bash
+cd dotnet-learning
+bash setup.sh
+```
+
+It installs the .NET 10 SDK (if missing), the EF Core CLI (`dotnet-ef`) and starts SQL Server in Docker.
+If it says Docker is missing or not running, do step 2 and run it again.
+
+### 2. Docker Desktop (needed from Day 8)
+
+1. Install [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/).
+2. Apple Silicon Mac: Settings → General → enable **Use Rosetta for x86_64/amd64 emulation** (SQL Server has no ARM image).
+3. Run `bash setup.sh` again.
+
+SQL Server connection (a **local, throwaway** password for the Docker container only):
+
+| Setting  | Value                  |
+| -------- | ---------------------- |
+| Server   | `localhost,1433`       |
+| User     | `sa`                   |
+| Password | `Learn_DotNet_2026!` (local only) |
+
+Connection string for `appsettings.Development.json`:
+
+```
+Server=localhost,1433;Database=Library;User Id=sa;Password=Learn_DotNet_2026!;TrustServerCertificate=True
+```
+
+Start / stop: `docker compose up -d` / `docker compose down` (data is kept in a Docker volume).
+
+### 3. Editor setup
+
+**VS Code:** install the **C# Dev Kit** extension.
+
+**Cursor:** Microsoft's C# Dev Kit only works in VS Code. In Cursor:
+
+1. Extensions → search **ReSharper** (JetBrains) → install. It gives IntelliSense, refactorings, tests and debugging.
+2. If Cursor's built-in **C#** extension (anysphere) is enabled, disable it: two C# debuggers conflict, and the built-in one lags behind on C# 14 syntax.
+3. Install **REST Client** (Huachao Mao) to run the `.http` files with a "Send Request" link.
+4. Install **SQL Server (mssql)** or use any SQL client to browse the database.
+
+**Rider:** works out of the box.
+
+Tip: ReSharper and Rider are free for non-commercial use; for client work, check whether your company provides a JetBrains licence.
+
+### 4. Check everything works
+
+```bash
+dotnet --version            # 10.0.x
+dotnet ef --version         # EF Core CLI
+docker ps                   # dotnet-learning-sql is running
+dotnet run --project week1-csharp/day01/Hello
+```
+
+If you see the greetings printed, you're ready for Day 1.
