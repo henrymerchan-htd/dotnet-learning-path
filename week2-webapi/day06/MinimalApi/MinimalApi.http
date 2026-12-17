@@ -1,0 +1,40 @@
+@MinimalApi_HostAddress = http://localhost:5102
+
+### Get all books (expect 200)
+GET {{MinimalApi_HostAddress}}/api/books
+Accept: application/json
+
+### Filter by author with a query string (expect 200, 1 book)
+GET {{MinimalApi_HostAddress}}/api/books?author=fowler
+Accept: application/json
+
+### Get one book (expect 200)
+GET {{MinimalApi_HostAddress}}/api/books/1
+Accept: application/json
+
+### Get a book that doesn't exist (expect 404)
+GET {{MinimalApi_HostAddress}}/api/books/99
+Accept: application/json
+
+### Create a book (expect 201 + Location header)
+POST {{MinimalApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Dune",
+  "author": "Frank Herbert",
+  "year": 1965
+}
+
+### Update a book (expect 204)
+PUT {{MinimalApi_HostAddress}}/api/books/1
+Content-Type: application/json
+
+{
+  "title": "Clean Code (2nd ed.)",
+  "author": "Robert C. Martin",
+  "year": 2025
+}
+
+### Delete a book (expect 204, then 404 if you run it again)
+DELETE {{MinimalApi_HostAddress}}/api/books/2

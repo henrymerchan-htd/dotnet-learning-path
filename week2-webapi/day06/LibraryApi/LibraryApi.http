@@ -1,0 +1,60 @@
+@LibraryApi_HostAddress = http://localhost:5071
+
+### Get all books
+GET {{LibraryApi_HostAddress}}/api/books
+Accept: application/json
+
+### Get one book
+GET {{LibraryApi_HostAddress}}/api/books/1
+Accept: application/json
+
+### Get a book that doesn't exist (expect 404)
+GET {{LibraryApi_HostAddress}}/api/books/99
+Accept: application/json
+
+### Create a book (expect 201 + Location header)
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Refactoring",
+  "author": "Martin Fowler",
+  "year": 1999
+}
+
+### Create with invalid JSON (expect 400)
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Bad year",
+  "author": "Nobody",
+  "year": "abc"
+}
+
+### Update a book (expect 204) - send ALL fields
+PUT {{LibraryApi_HostAddress}}/api/books/1
+Content-Type: application/json
+
+{
+  "title": "Clean Code (2nd ed.)",
+  "author": "Robert C. Martin",
+  "year": 2025,
+  "isAvailable": false
+}
+
+### Update a book that doesn't exist (expect 404)
+PUT {{LibraryApi_HostAddress}}/api/books/99
+Content-Type: application/json
+
+{
+  "title": "Ghost",
+  "author": "Nobody",
+  "year": 2000
+}
+
+### Delete a book (expect 204, then 404 if you run it again)
+DELETE {{LibraryApi_HostAddress}}/api/books/3
+
+### Delete a book that doesn't exist (expect 404)
+DELETE {{LibraryApi_HostAddress}}/api/books/99
