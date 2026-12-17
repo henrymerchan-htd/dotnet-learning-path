@@ -4,6 +4,7 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 
 - **The plan:** [docs/learning-plan.md](docs/learning-plan.md): daily topics, builds and links to the official docs
 - **Node → C# notes:** [docs/node-vs-csharp.md](docs/node-vs-csharp.md): one-line translations for every new idea
+- **Day 8 overview:** [docs/day08-overview.md](docs/day08-overview.md): how the Web API + EF Core files connect, one line per file
 
 ```
 dotnet-learning/
@@ -66,11 +67,21 @@ Projects that read input (`tip-calculator`, `calculator-exercise`) need a real t
 | 6 | `day06/LibraryApi` | **Build:** controller-based CRUD API (`/api/books`), `IRepository<T>`, DI, 404/201, Swagger UI, `.http` file |
 | 6 | `day06/MinimalApi` | The same CRUD as a Minimal API: route groups, `TypedResults`, `Results<Ok<T>, NotFound>` |
 | 7 | `day07/LibraryApi` | **Build:** `BookService` behind an interface, Scoped vs Singleton, `appsettings` layers, `IOptions<T>` paging, `ILogger<T>`, User Secrets |
+| 8 | `day08/LibraryApi` | **Build:** EF Core + SQL Server: `DbContext`, migrations, async `EfRepository<T>`, Fluent API config, relationships (one-to-many, many-to-many), `HasData` seed, SQL logging, idempotent scripts |
 
 Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
 
 > **Day 7 User Secret.** `day07/LibraryApi` reads an optional `Library:CoversApiKey`. It isn't committed. To try it, run inside the project folder:
 > `dotnet user-secrets set "Library:CoversApiKey" "any-test-value"`
+
+> **Day 8 database.** `day08/LibraryApi` needs SQL Server running (see Setup) and the connection string in User Secrets. Inside the project folder:
+> ```bash
+> dotnet tool restore                      # EF Core CLI pinned in dotnet-tools.json
+> dotnet user-secrets set "ConnectionStrings:Library" "Server=localhost,1433;Database=Library;User Id=sa;Password=Learn_DotNet_2026!;TrustServerCertificate=True"
+> dotnet ef database update                # creates the database, tables and seed data
+> dotnet watch                             # http://localhost:5071/swagger
+> ```
+> Reset to the seed data (local only): `dotnet ef database drop -f && dotnet ef database update`
 
 ## Setup (about 1 hour)
 
@@ -98,7 +109,7 @@ SQL Server connection (a **local, throwaway** password for the Docker container 
 | User     | `sa`                   |
 | Password | `Learn_DotNet_2026!` (local only) |
 
-Connection string for `appsettings.Development.json`:
+Connection string (store it with `dotnet user-secrets`, never in `appsettings*.json`, see Day 8 above):
 
 ```
 Server=localhost,1433;Database=Library;User Id=sa;Password=Learn_DotNet_2026!;TrustServerCertificate=True

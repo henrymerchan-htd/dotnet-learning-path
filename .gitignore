@@ -6,3 +6,8 @@ obj/
 *.swp
 .DS_Store
 appsettings.Local.json
+
+# Generated EF Core deployment outputs (build artifacts, regenerate from migrations)
+migrate.sql
+*-idempotent.sql
+efbundle*

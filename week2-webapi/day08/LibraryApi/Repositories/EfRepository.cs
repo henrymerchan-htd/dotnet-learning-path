@@ -1,0 +1,82 @@
+using LibraryApi.Data;
+using LibraryApi.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace LibraryApi.Repositories;
+
+// Generic repository backed by EF Core. Replaces Day 7's InMemoryRepository.
+// Registered as SCOPED because it holds a DbContext, which is Scoped (one per request).
+// No lock needed: each request gets its own repository and its own DbContext.
+public class EfRepository<T> : IRepository<T> where T : class, IEntity
+{
+    private readonly LibraryDbContext _db;
+    private readonly DbSet<T> _set;   // the table for T (for Book: db.Books)
+
+    public EfRepository(LibraryDbContext db)
+    {
+        _db = db;
+        _set = db.Set<T>();
+    }
+
+    public async Task<(IReadOnlyList<T> Items, int TotalCount)> GetPageAsync(
+        int skip, int take, CancellationToken cancellationToken = default)
+    {
+        // SELECT COUNT(*) FROM Books
+        int totalCount = await _set.CountAsync(cancellationToken);
+
+        // SELECT ... FROM Books ORDER BY Id OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY
+        // AsNoTracking: read-only query, so EF doesn't need to track changes (faster).
+        List<T> items = await _set
+            .AsNoTracking()
+            .OrderBy(entity => entity.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);   // the SQL runs HERE (nothing runs before this line)
+
+        return (items, totalCount);
+    }
+
+    public async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        // FindAsync looks in the change tracker first; only if not found does it query:
+        // SELECT TOP(1) ... FROM Books WHERE Id = @id
+        return await _set.FindAsync([id], cancellationToken);
+    }
+
+    public async Task<T> AddAsync(T entity, CancellationToken cancellationToken = default)
+    {
+        _set.Add(entity);                              // tracked as "Added" (no SQL yet)
+        await _db.SaveChangesAsync(cancellationToken); // INSERT ...; the database generates the Id
+        return entity;                                 // EF copied the new Id into entity.Id
+    }
+
+    public async Task<bool> UpdateAsync(T entity, CancellationToken cancellationToken = default)
+    {
+        T? existing = await _set.FindAsync([entity.Id], cancellationToken);
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        // Copy the incoming values onto the tracked entity. EF compares old vs new values
+        // and the UPDATE only includes the columns that actually changed.
+        _db.Entry(existing).CurrentValues.SetValues(entity);
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        T? existing = await _set.FindAsync([id], cancellationToken);
+
+        if (existing is null)
+        {
+            return false;
+        }
+
+        _set.Remove(existing);                         // tracked as "Deleted"
+        await _db.SaveChangesAsync(cancellationToken); // DELETE FROM Books WHERE Id = @id
+        return true;
+    }
+}

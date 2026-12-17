@@ -1,0 +1,170 @@
+@LibraryApi_HostAddress = http://localhost:5071
+
+# =====================================================================
+#  Day 8: the API now reads and writes SQL Server through EF Core.
+#
+#  Before running: database up to date →  dotnet ef database update
+#  Data SURVIVES restarts. To reset to the seed data (local only):
+#     dotnet ef database drop -f && dotnet ef database update
+#
+#  Seed data (HasData, migration "SeedData"):
+#    Books   1 Clean Code              available, has a RETURNED loan (history)
+#            2 The Pragmatic Programmer available, no loans
+#            3 Domain-Driven Design     ON LOAN (open loan by Luis)
+#            4 Refactoring              available, no loans
+#
+#  Watch the terminal: every request prints the SQL EF ran (Development only).
+#  In Development the default page size is 2 (appsettings.Development.json).
+# =====================================================================
+
+
+### ── READ ──────────────────────────────────────────────────────────
+
+### Page 1 (expect 200, books 1-2, totalCount 4, totalPages 2)
+# SQL: SELECT COUNT(*) + SELECT ... ORDER BY Id OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY
+GET {{LibraryApi_HostAddress}}/api/books
+Accept: application/json
+
+### Page 2 (expect 200, books 3-4)
+GET {{LibraryApi_HostAddress}}/api/books?page=2
+Accept: application/json
+
+### Ask for a huge page (expect pageSize capped at 50 from config)
+GET {{LibraryApi_HostAddress}}/api/books?pageSize=500
+Accept: application/json
+
+### Invalid page (expect 400, from model binding, no SQL runs)
+GET {{LibraryApi_HostAddress}}/api/books?page=abc
+Accept: application/json
+
+### One book (expect 200; "loans" and "genres" are [] because nothing is Included yet)
+# SQL: SELECT TOP(1) ... WHERE Id = @p
+GET {{LibraryApi_HostAddress}}/api/books/3
+Accept: application/json
+
+### A book that doesn't exist (expect 404 + a warning in the terminal)
+GET {{LibraryApi_HostAddress}}/api/books/99
+Accept: application/json
+
+
+### ── CREATE ────────────────────────────────────────────────────────
+
+### Create (expect 201; the DATABASE generates the id: 5 or higher, never reused)
+# SQL: INSERT INTO [Books] ... OUTPUT INSERTED.[Id]
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "   Working Effectively with Legacy Code   ",
+  "author": "  Michael Feathers ",
+  "year": 2004
+}
+
+### Create with an id in the body (expect 201; the id is IGNORED, the database picks it)
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "id": 999,
+  "title": "Test-Driven Development",
+  "author": "Kent Beck",
+  "year": 2002
+}
+
+### Create with invalid JSON (expect 400, no SQL runs)
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Bad year",
+  "author": "Nobody",
+  "year": "abc"
+}
+
+### KNOWN GAP: year outside the CHECK constraint (expect 500 today)
+# The API has no validation yet, so SQL Server rejects it: CK_Books_Year (1450-2100).
+# Look for the DbUpdateException in the terminal. Fixed later with DTOs + validation (→ 400).
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "From the future",
+  "author": "Nobody",
+  "year": 3000
+}
+
+### KNOWN GAP: title longer than 200 characters (expect 500 today: nvarchar(200))
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "author": "Nobody",
+  "year": 2000
+}
+
+
+### ── UPDATE ────────────────────────────────────────────────────────
+
+### Update ONLY the year (expect 204)
+# Watch the SQL: UPDATE [Books] SET [Year] = @p0 ... → only the changed column
+PUT {{LibraryApi_HostAddress}}/api/books/2
+Content-Type: application/json
+
+{
+  "title": "The Pragmatic Programmer",
+  "author": "Andrew Hunt, David Thomas",
+  "year": 2019,
+  "isAvailable": true
+}
+
+### Put the original year back (expect 204; SQL: SET [Year] only)
+PUT {{LibraryApi_HostAddress}}/api/books/2
+Content-Type: application/json
+
+{
+  "title": "The Pragmatic Programmer",
+  "author": "Andrew Hunt, David Thomas",
+  "year": 1999,
+  "isAvailable": true
+}
+
+### Send the same values again (expect 204; NO UPDATE runs, nothing changed)
+PUT {{LibraryApi_HostAddress}}/api/books/2
+Content-Type: application/json
+
+{
+  "title": "The Pragmatic Programmer",
+  "author": "Andrew Hunt, David Thomas",
+  "year": 1999,
+  "isAvailable": true
+}
+
+### Update a book that doesn't exist (expect 404)
+PUT {{LibraryApi_HostAddress}}/api/books/99
+Content-Type: application/json
+
+{
+  "title": "Ghost",
+  "author": "Nobody",
+  "year": 2000
+}
+
+
+### ── DELETE ────────────────────────────────────────────────────────
+
+### Delete a book that is on loan (expect 409 Conflict, our business rule)
+DELETE {{LibraryApi_HostAddress}}/api/books/3
+
+### Delete a book that doesn't exist (expect 404)
+DELETE {{LibraryApi_HostAddress}}/api/books/99
+
+### KNOWN GAP: book 1 is available but has loan HISTORY (expect 500 today)
+# It passes our IsAvailable check, then SQL Server blocks the DELETE:
+# FK_Loans_Books_BookId (DeleteBehavior.Restrict). Day 9: turn this into a 409.
+DELETE {{LibraryApi_HostAddress}}/api/books/1
+
+### Delete a book you created above (expect 204, then 404 if you run it again)
+# Change the id to one returned by the POST requests.
+# SQL: only ONE SELECT, then DELETE (the 2nd FindAsync is served by the change tracker)
+DELETE {{LibraryApi_HostAddress}}/api/books/5
