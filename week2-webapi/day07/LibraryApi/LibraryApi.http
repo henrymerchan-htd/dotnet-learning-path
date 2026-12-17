@@ -1,0 +1,79 @@
+@LibraryApi_HostAddress = http://localhost:5071
+
+# Data resets to 3 seeded books every time the app restarts.
+# Book 3 ("Domain-Driven Design") is on loan (isAvailable = false).
+# In Development the default page size is 2 (appsettings.Development.json).
+
+### Get the first page (expect 200, 2 books, totalPages 2)
+GET {{LibraryApi_HostAddress}}/api/books
+Accept: application/json
+
+### Get page 2 (expect 200, 1 book)
+GET {{LibraryApi_HostAddress}}/api/books?page=2
+Accept: application/json
+
+### Ask for a huge page (expect pageSize capped at 50 from config)
+GET {{LibraryApi_HostAddress}}/api/books?pageSize=500
+Accept: application/json
+
+### Invalid page (expect 400)
+GET {{LibraryApi_HostAddress}}/api/books?page=abc
+Accept: application/json
+
+### Get one book
+GET {{LibraryApi_HostAddress}}/api/books/1
+Accept: application/json
+
+### Get a book that doesn't exist (expect 404 + a warning in the terminal)
+GET {{LibraryApi_HostAddress}}/api/books/99
+Accept: application/json
+
+### Create a book with extra spaces (expect 201, title/author trimmed)
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "   Refactoring   ",
+  "author": "  Martin Fowler ",
+  "year": 1999
+}
+
+### Create with invalid JSON (expect 400)
+POST {{LibraryApi_HostAddress}}/api/books
+Content-Type: application/json
+
+{
+  "title": "Bad year",
+  "author": "Nobody",
+  "year": "abc"
+}
+
+### Update a book (expect 204) - send ALL fields
+PUT {{LibraryApi_HostAddress}}/api/books/1
+Content-Type: application/json
+
+{
+  "title": "Clean Code (2nd ed.)",
+  "author": "Robert C. Martin",
+  "year": 2025,
+  "isAvailable": true
+}
+
+### Update a book that doesn't exist (expect 404)
+PUT {{LibraryApi_HostAddress}}/api/books/99
+Content-Type: application/json
+
+{
+  "title": "Ghost",
+  "author": "Nobody",
+  "year": 2000
+}
+
+### Delete a book that is on loan (expect 409 Conflict)
+DELETE {{LibraryApi_HostAddress}}/api/books/3
+
+### Delete an available book (expect 204, then 404 if you run it again)
+DELETE {{LibraryApi_HostAddress}}/api/books/2
+
+### Delete a book that doesn't exist (expect 404)
+DELETE {{LibraryApi_HostAddress}}/api/books/99
