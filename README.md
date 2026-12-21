@@ -5,12 +5,14 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 - **The plan:** [docs/learning-plan.md](docs/learning-plan.md): daily topics, builds and links to the official docs
 - **Node → C# notes:** [docs/node-vs-csharp.md](docs/node-vs-csharp.md): one-line translations for every new idea
 - **Day 8 overview:** [docs/day08-overview.md](docs/day08-overview.md): how the Web API + EF Core files connect, one line per file
+- **Day 9 overview:** [docs/day09-overview.md](docs/day09-overview.md): DTOs, query classes, N+1, indexes, transactions, raw SQL
 
 ```
 dotnet-learning/
 ├── docs/
 │   ├── learning-plan.md      the 3-week plan
-│   └── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
+│   ├── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
+│   └── day08/09-overview.md  how each day's API files connect
 ├── global.json               pins the .NET 10 SDK (even if .NET 11 is installed)
 ├── docker-compose.yml        local SQL Server for Week 2+
 ├── setup.sh                  installs/checks everything below
@@ -68,6 +70,7 @@ Projects that read input (`tip-calculator`, `calculator-exercise`) need a real t
 | 6 | `day06/MinimalApi` | The same CRUD as a Minimal API: route groups, `TypedResults`, `Results<Ok<T>, NotFound>` |
 | 7 | `day07/LibraryApi` | **Build:** `BookService` behind an interface, Scoped vs Singleton, `appsettings` layers, `IOptions<T>` paging, `ILogger<T>`, User Secrets |
 | 8 | `day08/LibraryApi` | **Build:** EF Core + SQL Server: `DbContext`, migrations, async `EfRepository<T>`, Fluent API config, relationships (one-to-many, many-to-many), `HasData` seed, SQL logging, idempotent scripts |
+| 9 | `day09/LibraryApi` | **Build:** querying well: response DTOs + projections, `Include` vs `Select`, N+1, member loans, loan search (filter/sort/page), a filtered index, borrow/return with transactions, a raw SQL report (`SqlQuery<T>`, `RANK() OVER`) |
 
 Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
 
@@ -82,6 +85,8 @@ Each Web API has a `.http` file with every request and its expected status code.
 > dotnet watch                             # http://localhost:5071/swagger
 > ```
 > Reset to the seed data (local only): `dotnet ef database drop -f && dotnet ef database update`
+
+> **Day 9 database.** `day09/LibraryApi` has its own User Secrets and its own database (`LibraryDay09`), so it doesn't touch Day 8's. Same steps inside its folder, with `Database=LibraryDay09` in the connection string.
 
 ## Setup (about 1 hour)
 
