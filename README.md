@@ -7,13 +7,14 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 - **Day 8 overview:** [docs/day08-overview.md](docs/day08-overview.md): how the Web API + EF Core files connect, one line per file
 - **Day 9 overview:** [docs/day09-overview.md](docs/day09-overview.md): DTOs, query classes, N+1, indexes, transactions, raw SQL
 - **Day 10 overview:** [docs/day10-overview.md](docs/day10-overview.md): request DTOs, validation, ProblemDetails, global exception handlers
+- **Day 11 overview:** [docs/day11-overview.md](docs/day11-overview.md): the same API split into 4 projects (Clean Architecture), DI per layer, migrations across projects
 
 ```
 dotnet-learning/
 ├── docs/
 │   ├── learning-plan.md      the 3-week plan
 │   ├── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
-│   └── day08..10-overview.md how each day's API files connect
+│   └── day08..11-overview.md how each day's API files connect
 ├── global.json               pins the .NET 10 SDK (even if .NET 11 is installed)
 ├── docker-compose.yml        local SQL Server for Week 2+
 ├── setup.sh                  installs/checks everything below
@@ -74,6 +75,12 @@ Projects that read input (`tip-calculator`, `calculator-exercise`) need a real t
 | 9 | `day09/LibraryApi` | **Build:** querying well: response DTOs + projections, `Include` vs `Select`, N+1, member loans, loan search (filter/sort/page), a filtered index, borrow/return with transactions, a raw SQL report (`SqlQuery<T>`, `RANK() OVER`) |
 | 10 | `day10/LibraryApi` | **Build:** validation and error handling: request DTOs, data annotations + `IValidatableObject`, ProblemDetails for every error, `IExceptionHandler` (database rules → 409, anything else → a clean 500), `[ProducesResponseType]`, create member, renew loan |
 
+### Week 3 — Production
+
+| Day | Project | What it shows |
+| --- | --- | --- |
+| 11 | `day11/Library` | **Build:** the Day 10 API split into 4 projects (`Domain`, `Application`, `Infrastructure`, `Api`): project references pointing inward, `ILibraryDbContext`, `AddApplication()` / `AddInfrastructure()`, migrations with `--project` + `--startup-project`. Same behaviour as Day 10 |
+
 Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
 
 > **Day 7 User Secret.** `day07/LibraryApi` reads an optional `Library:CoversApiKey`. It isn't committed. To try it, run inside the project folder:
@@ -91,6 +98,13 @@ Each Web API has a `.http` file with every request and its expected status code.
 > **Day 9 database.** `day09/LibraryApi` has its own User Secrets and its own database (`LibraryDay09`), so it doesn't touch Day 8's. Same steps inside its folder, with `Database=LibraryDay09` in the connection string.
 
 > **Day 10 database.** `day10/LibraryApi` works the same way with its own User Secrets and `Database=LibraryDay10`. No new migrations: the same 5 as Day 9.
+
+> **Day 11 database.** `day11/Library` has its own User Secrets (in `src/Library.Api`) and `Database=LibraryDay11`. The migrations live in Infrastructure, so `dotnet ef` needs two projects. From `week3-production/day11/Library`:
+> ```bash
+> dotnet user-secrets set "ConnectionStrings:Library" "Server=localhost,1433;Database=LibraryDay11;User Id=sa;Password=<your local password>;TrustServerCertificate=True" --project src/Library.Api
+> dotnet ef database update --project src/Library.Infrastructure --startup-project src/Library.Api
+> dotnet watch --project src/Library.Api   # http://localhost:5071/swagger
+> ```
 
 ## Setup (about 1 hour)
 
