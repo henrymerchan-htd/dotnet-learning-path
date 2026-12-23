@@ -8,13 +8,14 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 - **Day 9 overview:** [docs/day09-overview.md](docs/day09-overview.md): DTOs, query classes, N+1, indexes, transactions, raw SQL
 - **Day 10 overview:** [docs/day10-overview.md](docs/day10-overview.md): request DTOs, validation, ProblemDetails, global exception handlers
 - **Day 11 overview:** [docs/day11-overview.md](docs/day11-overview.md): the same API split into 4 projects (Clean Architecture), DI per layer, migrations across projects
+- **Day 12 overview:** [docs/day12-overview.md](docs/day12-overview.md): xUnit unit tests, NSubstitute fakes, `WebApplicationFactory` integration tests, Testcontainers SQL Server
 
 ```
 dotnet-learning/
 ├── docs/
 │   ├── learning-plan.md      the 3-week plan
 │   ├── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
-│   └── day08..11-overview.md how each day's API files connect
+│   └── day08..12-overview.md how each day's API files connect
 ├── global.json               pins the .NET 10 SDK (even if .NET 11 is installed)
 ├── docker-compose.yml        local SQL Server for Week 2+
 ├── setup.sh                  installs/checks everything below
@@ -80,6 +81,7 @@ Projects that read input (`tip-calculator`, `calculator-exercise`) need a real t
 | Day | Project | What it shows |
 | --- | --- | --- |
 | 11 | `day11/Library` | **Build:** the Day 10 API split into 4 projects (`Domain`, `Application`, `Infrastructure`, `Api`): project references pointing inward, `ILibraryDbContext`, `AddApplication()` / `AddInfrastructure()`, migrations with `--project` + `--startup-project`. Same behaviour as Day 10 |
+| 12 | `day12/Library` | **Build:** testing: 75 tests. xUnit v3 (`[Fact]`, `[Theory]`), NSubstitute fakes for `BookService`, `WebApplicationFactory<Program>` integration tests, Testcontainers SQL Server (borrow races, unique email race, `FakeTimeProvider` for overdue loans) |
 
 Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
 
@@ -105,6 +107,8 @@ Each Web API has a `.http` file with every request and its expected status code.
 > dotnet ef database update --project src/Library.Infrastructure --startup-project src/Library.Api
 > dotnet watch --project src/Library.Api   # http://localhost:5071/swagger
 > ```
+
+> **Day 12 tests.** From `week3-production/day12/Library`: `dotnet test` runs all 75 tests. **Docker must be running**: the database tests start their own throwaway SQL Server container (Testcontainers) and delete it at the end, so they never touch your databases or need User Secrets. Unit tests only: `dotnet test --project tests/Library.Application.UnitTests`. The root `global.json` opts in to the new test runner (`"test": { "runner": "Microsoft.Testing.Platform" }`). The Day 12 API itself is a copy of Day 11 and shares its User Secrets (`LibraryDay11`).
 
 ## Setup (about 1 hour)
 
