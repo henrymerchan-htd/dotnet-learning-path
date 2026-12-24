@@ -1,0 +1,24 @@
+meta {
+  name: Luis returns member 1's loan → 403
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/loans/1/return
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Loan 1 (seed data) belongs to member 1. The controller loads the loan, then asks the
+  "ActForMember" policy about its MemberId → 403 for Luis.
+}

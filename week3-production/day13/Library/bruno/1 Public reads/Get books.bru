@@ -1,0 +1,15 @@
+meta {
+  name: Get books (anonymous)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/books?page=1&pageSize=5
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

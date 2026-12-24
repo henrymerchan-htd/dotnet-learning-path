@@ -1,0 +1,15 @@
+meta {
+  name: Search loans
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/loans?status=Open&sort=DueAt&direction=Asc
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

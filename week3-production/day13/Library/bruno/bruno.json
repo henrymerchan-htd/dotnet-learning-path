@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "Library API (Day 13)",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

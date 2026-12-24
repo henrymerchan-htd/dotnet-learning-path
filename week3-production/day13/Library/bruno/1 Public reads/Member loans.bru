@@ -1,0 +1,15 @@
+meta {
+  name: Member 1 loans
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/members/1/loans
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

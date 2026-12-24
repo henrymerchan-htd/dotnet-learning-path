@@ -1,0 +1,20 @@
+meta {
+  name: Me as Ana (Librarian)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq ana
+}

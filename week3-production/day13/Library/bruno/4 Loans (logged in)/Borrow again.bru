@@ -1,0 +1,23 @@
+meta {
+  name: Borrow the same book again → 409
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/loans
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+body:json {
+  { "bookId": {{loanBookId}}, "memberId": 2 }
+}
+
+assert {
+  res.status: eq 409
+}

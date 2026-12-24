@@ -1,0 +1,31 @@
+meta {
+  name: Ana (librarian) borrows for member 1 → 201
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/loans
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  { "bookId": {{loanBookId}}, "memberId": 1 }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("librarianLoanId", res.body.loanId);
+}
+
+docs {
+  A librarian can act for ANY member (front desk). The book was returned in "Return → 204".
+}

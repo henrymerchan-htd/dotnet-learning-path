@@ -9,13 +9,14 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 - **Day 10 overview:** [docs/day10-overview.md](docs/day10-overview.md): request DTOs, validation, ProblemDetails, global exception handlers
 - **Day 11 overview:** [docs/day11-overview.md](docs/day11-overview.md): the same API split into 4 projects (Clean Architecture), DI per layer, migrations across projects
 - **Day 12 overview:** [docs/day12-overview.md](docs/day12-overview.md): xUnit unit tests, NSubstitute fakes, `WebApplicationFactory` integration tests, Testcontainers SQL Server
+- **Day 13 overview:** [docs/day13-overview.md](docs/day13-overview.md): JWT bearer auth, `[Authorize]` and policies, resource-based authorization, CORS, HTTPS/HSTS, rate limiting
 
 ```
 dotnet-learning/
 ├── docs/
 │   ├── learning-plan.md      the 3-week plan
 │   ├── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
-│   └── day08..12-overview.md how each day's API files connect
+│   └── day08..13-overview.md how each day's API files connect
 ├── global.json               pins the .NET 10 SDK (even if .NET 11 is installed)
 ├── docker-compose.yml        local SQL Server for Week 2+
 ├── setup.sh                  installs/checks everything below
@@ -82,6 +83,7 @@ Projects that read input (`tip-calculator`, `calculator-exercise`) need a real t
 | --- | --- | --- |
 | 11 | `day11/Library` | **Build:** the Day 10 API split into 4 projects (`Domain`, `Application`, `Infrastructure`, `Api`): project references pointing inward, `ILibraryDbContext`, `AddApplication()` / `AddInfrastructure()`, migrations with `--project` + `--startup-project`. Same behaviour as Day 10 |
 | 12 | `day12/Library` | **Build:** testing: 75 tests. xUnit v3 (`[Fact]`, `[Theory]`), NSubstitute fakes for `BookService`, `WebApplicationFactory<Program>` integration tests, Testcontainers SQL Server (borrow races, unique email race, `FakeTimeProvider` for overdue loans) |
+| 13 | `day13/Library` | **Build:** auth and security: JWT bearer (`dotnet user-jwts`), reads public / writes protected (secure by default), named policies + a resource-based `ActForMember` rule, 401 vs 403, CORS, HSTS, rate limiting (429), 107 tests, a Bruno collection |
 
 Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
 
@@ -109,6 +111,13 @@ Each Web API has a `.http` file with every request and its expected status code.
 > ```
 
 > **Day 12 tests.** From `week3-production/day12/Library`: `dotnet test` runs all 75 tests. **Docker must be running**: the database tests start their own throwaway SQL Server container (Testcontainers) and delete it at the end, so they never touch your databases or need User Secrets. Unit tests only: `dotnet test --project tests/Library.Application.UnitTests`. The root `global.json` opts in to the new test runner (`"test": { "runner": "Microsoft.Testing.Platform" }`). The Day 12 API itself is a copy of Day 11 and shares its User Secrets (`LibraryDay11`).
+
+> **Day 13 auth.** `day13/Library` has its own User Secrets and database (`LibraryDay13`; run `dotnet ef database update --project src/Library.Infrastructure --startup-project src/Library.Api` once). Reads are public; writes need a token. Create dev tokens inside `src/Library.Api`:
+> ```bash
+> dotnet user-jwts create --name ana --role Librarian            # can do everything
+> dotnet user-jwts create --name luis --claim member_id=2        # a member: own loans only
+> ```
+> Paste a librarian token into `@librarianToken` in `Library.Api.http`, or use the Bruno collection in `day13/Library/bruno` (copy `.env.sample` to `.env`, which is git-ignored). `dotnet test` runs 107 tests (Docker needed).
 
 ## Setup (about 1 hour)
 

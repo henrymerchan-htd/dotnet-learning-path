@@ -1,0 +1,27 @@
+meta {
+  name: Setup: Ana creates a book to borrow
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  { "title": "Bruno loan book", "author": "Bruno Tester", "year": 2024 }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("loanBookId", res.body.id);
+}

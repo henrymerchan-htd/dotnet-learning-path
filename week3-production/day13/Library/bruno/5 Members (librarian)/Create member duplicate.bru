@@ -1,0 +1,23 @@
+meta {
+  name: Same email again → 409
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  { "name": "Bruno Member 2", "email": "{{memberEmail}}" }
+}
+
+assert {
+  res.status: eq 409
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Create book as Ana → 201
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  { "title": "Bruno book", "author": "Bruno Tester", "year": 2024 }
+}
+
+assert {
+  res.status: eq 201
+  res.body.isAvailable: eq true
+}
+
+script:post-response {
+  // save the new id for the next requests
+  bru.setVar("bookId", res.body.id);
+}

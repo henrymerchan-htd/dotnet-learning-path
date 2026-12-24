@@ -1,0 +1,15 @@
+meta {
+  name: Get book 1
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/books/1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
