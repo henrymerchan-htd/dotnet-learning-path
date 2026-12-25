@@ -1,0 +1,28 @@
+meta {
+  name: Borrow as Luis for himself (member 2) → 201
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/loans
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+body:json {
+  { "bookId": {{loanBookId}}, "memberId": 2 }
+}
+
+assert {
+  res.status: eq 201
+  res.body.status: eq Open
+}
+
+script:post-response {
+  bru.setVar("loanId", res.body.loanId);
+}

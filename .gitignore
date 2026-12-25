@@ -12,5 +12,6 @@ migrate.sql
 *-idempotent.sql
 efbundle*
 
-# Bruno: local secrets (dev JWTs)
+# Local secrets: SA password, dev JWTs and keys (Day 13–14). Commit only the .env.sample files.
+.env
 **/bruno/.env

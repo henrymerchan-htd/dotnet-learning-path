@@ -6,7 +6,8 @@ services:
     container_name: dotnet-learning-sql
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "Learn_DotNet_2026!"   # local only, never reuse
+      # Read from .env (git-ignored). First time: cp .env.sample .env and choose a password.
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env (see .env.sample)}
     ports:
       - "1433:1433"
     volumes:

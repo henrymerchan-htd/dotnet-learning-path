@@ -1,0 +1,23 @@
+meta {
+  name: Create book as Ana, invalid → 400
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  { "title": "", "author": "X", "year": 3000 }
+}
+
+assert {
+  res.status: eq 400
+}

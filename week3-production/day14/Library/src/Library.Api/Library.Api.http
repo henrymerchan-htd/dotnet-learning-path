@@ -1,0 +1,571 @@
+@LibraryApi_HostAddress = http://localhost:5071
+
+# =====================================================================
+#  Day 13: AUTH. Reads are public; every write below now sends a LIBRARIAN token
+#  (a librarian may do everything, so the old expectations still hold).
+#  Paste a dev token here (never commit a real one). Inside src/Library.Api:
+#     dotnet user-jwts create --name ana --role Librarian --output token
+#  Without it, every write answers 401. The Bruno collection (../../bruno) has the
+#  401 / 403 / member-rule requests (Luis, member 2).
+@librarianToken = PASTE_A_DEV_TOKEN_HERE
+
+# =====================================================================
+#  Day 14: capstone. New requests are at the END of this file (health checks, the Open Library
+#  catalog, "run the nightly job now"). The SAME file works against Docker: run
+#  `docker compose up -d` in week3-production/day14/Library and change the host above to
+#  http://localhost:8080 (in Docker the database is fresh, so a few later answers may differ).
+
+# =====================================================================
+#  Day 11: the SAME API split into 4 projects (Api, Application, Infrastructure, Domain).
+#  Every request below must give the SAME result as Day 10 (no behaviour change).
+#  Database: LibraryDay11. Migrations live in src/Library.Infrastructure; run them from
+#  week3-production/day11/Library with:
+#     dotnet ef database update --project src/Library.Infrastructure --startup-project src/Library.Api
+#
+#  (Day 10 notes, still true:)
+#  Day 10: validation and error handling (built on Day 9).
+#  New today: request DTOs, validation (400), ProblemDetails for EVERY error,
+#  global exception handlers (500 / database rules → 409), POST /api/members,
+#  POST /api/loans/{id}/renew. Day 10 requests are at the END of this file;
+#  the older sections were updated where Day 10 changed the answer.
+#  Every error body is application/problem+json: type, title, status, detail, instance, traceId.
+#
+#  Data SURVIVES restarts. To reset to the seed data (local only), add
+#     --project src/Library.Infrastructure --startup-project src/Library.Api
+#  to:  dotnet ef database drop -f   and then   dotnet ef database update
+#
+#  Seed data (HasData, migration "SeedData"):
+#    Books   1 Clean Code              available, has a RETURNED loan (history)
+#            2 The Pragmatic Programmer available, no loans
+#            3 Domain-Driven Design     ON LOAN (open loan by Luis, due 2026-12-15 → Overdue)
+#            4 Refactoring              available, no loans
+#    Members 1 Ana Torres   2 Luis Gómez
+#    Loans   1 book 1 / Ana (returned)   2 book 3 / Luis (open)
+#
+#  Watch the terminal: every request prints the SQL EF ran (Development only).
+#  In Development the default page size is 2 (appsettings.Development.json).
+# =====================================================================
+
+
+### ── READ ──────────────────────────────────────────────────────────
+
+### Page 1 (expect 200, books 1-2, totalCount 4, totalPages 2)
+# SQL: SELECT COUNT(*) + SELECT ... ORDER BY Id OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY
+GET {{LibraryApi_HostAddress}}/api/books
+Accept: application/json
+
+### Page 2 (expect 200, books 3-4)
+GET {{LibraryApi_HostAddress}}/api/books?page=2
+Accept: application/json
+
+### Ask for a huge page (expect pageSize capped at 50 from config)
+GET {{LibraryApi_HostAddress}}/api/books?pageSize=500
+Accept: application/json
+
+### Invalid page (expect 400, from model binding, no SQL runs)
+GET {{LibraryApi_HostAddress}}/api/books?page=abc
+Accept: application/json
+
+### One book (expect 200; a BookResponse DTO: no "loans"/"genres" fields at all)
+# SQL: SELECT TOP(1) [Id], [Title], [Author], [Year], [IsAvailable] ... WHERE Id = @p
+GET {{LibraryApi_HostAddress}}/api/books/3
+Accept: application/json
+
+### A book that doesn't exist (expect 404 + a warning in the terminal)
+GET {{LibraryApi_HostAddress}}/api/books/99
+Accept: application/json
+
+
+### ── CREATE ────────────────────────────────────────────────────────
+
+### Create (expect 201; the DATABASE generates the id: 5 or higher, never reused)
+# SQL: INSERT INTO [Books] ... OUTPUT INSERTED.[Id]
+POST {{LibraryApi_HostAddress}}/api/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "   Working Effectively with Legacy Code   ",
+  "author": "  Michael Feathers ",
+  "year": 2004
+}
+
+### Create with an id in the body (expect 201; the id is IGNORED, the database picks it)
+POST {{LibraryApi_HostAddress}}/api/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "id": 999,
+  "title": "Test-Driven Development",
+  "author": "Kent Beck",
+  "year": 2002
+}
+
+### Create with invalid JSON (expect 400, no SQL runs)
+POST {{LibraryApi_HostAddress}}/api/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Bad year",
+  "author": "Nobody",
+  "year": "abc"
+}
+
+### Year outside 1450-2100 (expect 400; was a 500 before Day 10)
+# [Range(1450, 2100)] on CreateBookRequest stops it at the door: no SQL runs.
+POST {{LibraryApi_HostAddress}}/api/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "From the future",
+  "author": "Nobody",
+  "year": 3000
+}
+
+### Title longer than 200 characters (expect 400 "Title can't be longer than 200 characters."; was a 500)
+POST {{LibraryApi_HostAddress}}/api/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "author": "Nobody",
+  "year": 2000
+}
+
+
+### Empty title and author (expect 400 with BOTH errors; was a 201 before Day 10)
+POST {{LibraryApi_HostAddress}}/api/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "author": "   ",
+  "year": 2000
+}
+
+
+### ── UPDATE ────────────────────────────────────────────────────────
+
+### Try to "free" book 3 (on loan) with isAvailable (expect 204, but isAvailable is IGNORED)
+# UpdateBookRequest has no IsAvailable property, so the JSON value is thrown away.
+PUT {{LibraryApi_HostAddress}}/api/books/3
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Domain-Driven Design",
+  "author": "Eric Evans",
+  "year": 2003,
+  "isAvailable": true
+}
+
+### Book 3 afterwards (expect 200 and still "isAvailable": false)
+GET {{LibraryApi_HostAddress}}/api/books/3
+Accept: application/json
+
+### Update ONLY the year (expect 204)
+# Watch the SQL: UPDATE [Books] SET [Year] = @p0 ... → only the changed column
+PUT {{LibraryApi_HostAddress}}/api/books/2
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "The Pragmatic Programmer",
+  "author": "Andrew Hunt, David Thomas",
+  "year": 2019
+}
+
+### Put the original year back (expect 204; SQL: SET [Year] only)
+PUT {{LibraryApi_HostAddress}}/api/books/2
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "The Pragmatic Programmer",
+  "author": "Andrew Hunt, David Thomas",
+  "year": 1999
+}
+
+### Send the same values again (expect 204; NO UPDATE runs, nothing changed)
+PUT {{LibraryApi_HostAddress}}/api/books/2
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "The Pragmatic Programmer",
+  "author": "Andrew Hunt, David Thomas",
+  "year": 1999
+}
+
+### Update with year 1200 (expect 400)
+PUT {{LibraryApi_HostAddress}}/api/books/2
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "The Pragmatic Programmer",
+  "author": "Andrew Hunt, David Thomas",
+  "year": 1200
+}
+
+### Update a book that doesn't exist (expect 404)
+PUT {{LibraryApi_HostAddress}}/api/books/99
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Ghost",
+  "author": "Nobody",
+  "year": 2000
+}
+
+
+### ── DELETE ────────────────────────────────────────────────────────
+
+### Delete a book that is on loan (expect 409 Conflict, our business rule)
+DELETE {{LibraryApi_HostAddress}}/api/books/3
+Authorization: Bearer {{librarianToken}}
+
+### Delete a book that doesn't exist (expect 404)
+DELETE {{LibraryApi_HostAddress}}/api/books/99
+Authorization: Bearer {{librarianToken}}
+
+### Book 1 is available but has loan HISTORY (expect 409, fixed on Day 9 Step 8; was a 500)
+# SQL: SELECT CASE WHEN EXISTS (SELECT 1 FROM [Loans] WHERE [BookId] = @id) ...
+DELETE {{LibraryApi_HostAddress}}/api/books/1
+Authorization: Bearer {{librarianToken}}
+
+### Delete a book you created above (expect 204, then 404 if you run it again)
+# Change the id to one returned by the POST requests.
+# SQL: only ONE SELECT, then DELETE (the 2nd FindAsync is served by the change tracker)
+DELETE {{LibraryApi_HostAddress}}/api/books/5
+Authorization: Bearer {{librarianToken}}
+
+
+
+# =====================================================================
+#  DAY 9
+# =====================================================================
+
+### ── RELATED DATA: Select vs Include (Step 3) ──────────────────────
+
+### Book 3 with genres + loans, via Select/projection (expect 200)
+# SQL: ONE query, LEFT JOINs, only the columns the DTO uses
+GET {{LibraryApi_HostAddress}}/api/books/3/details
+Accept: application/json
+
+### Same, via Include/ThenInclude (expect the SAME JSON)
+# SQL: ONE query, every column (Email, JoinedAt...) + warning: QuerySplittingBehavior
+GET {{LibraryApi_HostAddress}}/api/books/3/details?strategy=include
+Accept: application/json
+
+### Book 4: two genres, no loans (expect "loans": [])
+GET {{LibraryApi_HostAddress}}/api/books/4/details
+Accept: application/json
+
+### Unknown strategy (expect 400, from enum binding)
+GET {{LibraryApi_HostAddress}}/api/books/3/details?strategy=banana
+Accept: application/json
+
+### Details of a book that doesn't exist (expect 404)
+GET {{LibraryApi_HostAddress}}/api/books/99/details
+Accept: application/json
+
+
+### ── N+1 (Step 4) ──────────────────────────────────────────────────
+
+### ❌ N+1 version: count the "Executed DbCommand" lines (expect 5 = 1 + 4 books)
+GET {{LibraryApi_HostAddress}}/api/books/with-genres?naive=true
+Accept: application/json
+
+### ✅ Fixed version: same JSON, 1 query
+GET {{LibraryApi_HostAddress}}/api/books/with-genres
+Accept: application/json
+
+
+### ── MEMBERS (Step 5) ──────────────────────────────────────────────
+
+### Ana's loans (expect 200, one loan, status "Returned")
+GET {{LibraryApi_HostAddress}}/api/members/1/loans
+Accept: application/json
+
+### Luis's loans (expect 200, status "Overdue": due 2026-12-15)
+# SQL: CASE WHEN ... END + parameter @now
+GET {{LibraryApi_HostAddress}}/api/members/2/loans
+Accept: application/json
+
+### A member that doesn't exist (expect 404)
+GET {{LibraryApi_HostAddress}}/api/members/99/loans
+Accept: application/json
+
+
+### ── LOAN SEARCH: filter, sort, page (Steps 6-7) ───────────────────
+
+### All loans, newest first (expect 2; SQL has NO WHERE; look for "-- Loan search")
+GET {{LibraryApi_HostAddress}}/api/loans
+Accept: application/json
+
+### Overdue only (expect Luis; uses index IX_Loans_DueAt_NotReturned on big tables)
+GET {{LibraryApi_HostAddress}}/api/loans?status=Overdue
+Accept: application/json
+
+### Returned only (expect Ana)
+GET {{LibraryApi_HostAddress}}/api/loans?status=Returned
+Accept: application/json
+
+### Combine filters + sort (expect Luis's loan)
+GET {{LibraryApi_HostAddress}}/api/loans?memberId=2&from=2026-12-01&to=2026-12-31&sort=DueAt&direction=Asc
+Accept: application/json
+
+### Page 2 with 1 per page (expect Ana's loan, totalCount 2, totalPages 2)
+GET {{LibraryApi_HostAddress}}/api/loans?pageSize=1&page=2
+Accept: application/json
+
+### Sort by a column that isn't allowed (expect 400: the enum only allows 4 values)
+GET {{LibraryApi_HostAddress}}/api/loans?sort=Banana
+Accept: application/json
+
+### from after to (expect 400)
+GET {{LibraryApi_HostAddress}}/api/loans?from=2026-12-31&to=2026-12-01
+Accept: application/json
+
+
+### ── BORROW / RETURN: transactions (Step 8) ───────────────────────
+### Run these IN ORDER. "# @name borrow" saves the response so later requests can use the new loanId.
+
+### 1) Ana borrows book 2 (expect 201 + Location: /api/loans/{id})
+# SQL: (BEGIN) UPDATE Books ... WHERE Id = 2 AND IsAvailable = 1 → INSERT INTO Loans → (COMMIT)
+# @name borrow
+POST {{LibraryApi_HostAddress}}/api/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "bookId": 2,
+  "memberId": 1
+}
+
+### 2) Luis tries to borrow the same book (expect 409 "already on loan")
+POST {{LibraryApi_HostAddress}}/api/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "bookId": 2,
+  "memberId": 2
+}
+
+### 3) The new loan (expect 200, status "Open")
+GET {{LibraryApi_HostAddress}}/api/loans/{{borrow.response.body.$.loanId}}
+Accept: application/json
+
+### 4) Return it (expect 204; ONE SaveChanges = both UPDATEs in one transaction)
+POST {{LibraryApi_HostAddress}}/api/loans/{{borrow.response.body.$.loanId}}/return
+Authorization: Bearer {{librarianToken}}
+
+### 5) Return it again (expect 409 "already returned")
+POST {{LibraryApi_HostAddress}}/api/loans/{{borrow.response.body.$.loanId}}/return
+Authorization: Bearer {{librarianToken}}
+
+### Borrow a book that doesn't exist (expect 404)
+POST {{LibraryApi_HostAddress}}/api/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "bookId": 99,
+  "memberId": 1
+}
+
+### Borrow for a member that doesn't exist (expect 404)
+POST {{LibraryApi_HostAddress}}/api/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "bookId": 2,
+  "memberId": 99
+}
+
+### Return a loan that doesn't exist (expect 404)
+POST {{LibraryApi_HostAddress}}/api/loans/999/return
+Authorization: Bearer {{librarianToken}}
+
+
+### ── REPORT: raw SQL (Step 9) ──────────────────────────────────────
+
+### Most borrowed books (expect a ranking; ties share a rank)
+# SQL: WITH LoanCounts AS (...) ... RANK() OVER (...) with parameters @p0 @p1 @p2
+GET {{LibraryApi_HostAddress}}/api/reports/most-borrowed
+Accept: application/json
+
+### Top 1, December only
+GET {{LibraryApi_HostAddress}}/api/reports/most-borrowed?top=1&from=2026-12-01&to=2026-12-31
+Accept: application/json
+
+### from after to (expect 400)
+GET {{LibraryApi_HostAddress}}/api/reports/most-borrowed?from=2026-12-31&to=2026-01-01
+Accept: application/json
+
+
+# =====================================================================
+#  Day 10: validation and error handling
+# =====================================================================
+
+### ── VALIDATION: query parameters (Step 4) ─────────────────────────
+
+### Loans: page=0 (expect 400 errors.Page)
+GET {{LibraryApi_HostAddress}}/api/loans?page=0
+Accept: application/json
+
+### Report: top=100 (expect 400 "Top must be between 1 and 50."; was silently capped)
+GET {{LibraryApi_HostAddress}}/api/reports/most-borrowed?top=100
+Accept: application/json
+
+### Borrow with an empty body (expect 400 BookId + MemberId; a missing int arrives as 0)
+POST {{LibraryApi_HostAddress}}/api/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{}
+
+
+### ── PROBLEM DETAILS for errors outside controllers (Step 5) ───────
+
+### Unknown route (expect 404 problem+json, was an empty body)
+GET {{LibraryApi_HostAddress}}/api/nothing
+
+### Wrong method (expect 405 problem+json, was an empty body)
+DELETE {{LibraryApi_HostAddress}}/api/loans
+Authorization: Bearer {{librarianToken}}
+
+
+### ── GLOBAL EXCEPTION HANDLER (Step 6) ─────────────────────────────
+
+### Throw on purpose (expect 500 ProblemDetails, NO stack trace; Development only)
+# The terminal shows the full exception + the same traceId as the response.
+# Day 13: not [AllowAnonymous], so it needs a login (secure by default).
+GET {{LibraryApi_HostAddress}}/api/debug/throw
+Authorization: Bearer {{librarianToken}}
+
+
+### ── MEMBERS: create + database rules (Step 7) ─────────────────────
+
+### Create a member (expect 201 + Location: /api/members/{id}; email saved lower-case)
+# Running it a SECOND time gives 409: the email is then already in use.
+# @name member
+POST {{LibraryApi_HostAddress}}/api/members
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "name": "Eva Ruiz",
+  "email": "  Eva@Example.com "
+}
+
+### The new member (expect 200)
+GET {{LibraryApi_HostAddress}}/api/members/{{member.response.body.$.id}}
+Accept: application/json
+
+### Same email, different case (expect 409 "Email already in use")
+POST {{LibraryApi_HostAddress}}/api/members
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "name": "Eva Two",
+  "email": "eva@example.com"
+}
+
+### Invalid email + missing name (expect 400 with both errors)
+POST {{LibraryApi_HostAddress}}/api/members
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "email": "not-an-email"
+}
+
+### A member that doesn't exist (expect 404)
+GET {{LibraryApi_HostAddress}}/api/members/999
+Accept: application/json
+
+
+### ── RENEW A LOAN (Step 9, your exercise) ──────────────────────────
+
+### Days out of range (expect 400 "Days must be between 1 and 14.")
+POST {{LibraryApi_HostAddress}}/api/loans/2/renew
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{ "days": 30 }
+
+### Loan that doesn't exist (expect 404)
+POST {{LibraryApi_HostAddress}}/api/loans/999/renew
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{ "days": 7 }
+
+### Loan 1 was returned (expect 409 "Loan already returned")
+POST {{LibraryApi_HostAddress}}/api/loans/1/renew
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{ "days": 7 }
+
+### Loan 2 is overdue (expect 409 "Loan is overdue")
+POST {{LibraryApi_HostAddress}}/api/loans/2/renew
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{ "days": 7 }
+
+### Make an open loan: Ana borrows book 4 (expect 201; note dueAt)
+# @name renewable
+POST {{LibraryApi_HostAddress}}/api/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{ "bookId": 4, "memberId": 1 }
+
+### Renew it by 7 days (expect 200; dueAt = the OLD dueAt + 7 days)
+POST {{LibraryApi_HostAddress}}/api/loans/{{renewable.response.body.$.loanId}}/renew
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{ "days": 7 }
+
+### Clean up: return it (expect 204; book 4 is available again)
+POST {{LibraryApi_HostAddress}}/api/loans/{{renewable.response.body.$.loanId}}/return
+Authorization: Bearer {{librarianToken}}
+
+
+# =====================================================================
+#  Day 14: background job, outside API + resilience, cache, health checks
+# =====================================================================
+
+### Liveness: is the process running? (expect 200; runs NO checks)
+GET {{LibraryApi_HostAddress}}/health/live
+
+### Readiness: can it work? (expect 200; JSON with "sql" and "overdue-reminder-job")
+GET {{LibraryApi_HostAddress}}/health/ready
+
+### Open Library data for book 1 (expect 200; needs internet; 503 "Catalog unavailable" if Open Library is down)
+# Call it twice: the 2nd answer comes from HybridCache (~1.5 s → a few ms).
+GET {{LibraryApi_HostAddress}}/api/books/1/catalog
+
+### Catalog for a book we don't have (expect 404 "Book not found"; Open Library is never called)
+GET {{LibraryApi_HostAddress}}/api/books/999/catalog
+
+### Run the nightly overdue-reminder job now, without a token (expect 401)
+POST {{LibraryApi_HostAddress}}/api/jobs/overdue-reminders
+
+### Run it now as a librarian (expect 200; {"sent": N}, 0 if every overdue loan already had its reminder)
+POST {{LibraryApi_HostAddress}}/api/jobs/overdue-reminders
+Authorization: Bearer {{librarianToken}}

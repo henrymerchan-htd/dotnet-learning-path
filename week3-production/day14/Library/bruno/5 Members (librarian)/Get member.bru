@@ -1,0 +1,15 @@
+meta {
+  name: Get the new member
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/members/{{memberId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

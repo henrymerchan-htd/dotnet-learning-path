@@ -1,0 +1,23 @@
+meta {
+  name: Renew 30 days → 400
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/loans/{{loanId}}/renew
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+body:json {
+  { "days": 30 }
+}
+
+assert {
+  res.status: eq 400
+}

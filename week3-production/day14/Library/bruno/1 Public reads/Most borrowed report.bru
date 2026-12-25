@@ -1,0 +1,15 @@
+meta {
+  name: Most borrowed report
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/reports/most-borrowed?top=5
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}

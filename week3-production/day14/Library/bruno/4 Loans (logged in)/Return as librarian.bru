@@ -1,0 +1,19 @@
+meta {
+  name: Ana returns member 1's loan → 204
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/loans/{{librarianLoanId}}/return
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+assert {
+  res.status: eq 204
+}

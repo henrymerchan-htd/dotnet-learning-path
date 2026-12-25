@@ -10,15 +10,17 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 - **Day 11 overview:** [docs/day11-overview.md](docs/day11-overview.md): the same API split into 4 projects (Clean Architecture), DI per layer, migrations across projects
 - **Day 12 overview:** [docs/day12-overview.md](docs/day12-overview.md): xUnit unit tests, NSubstitute fakes, `WebApplicationFactory` integration tests, Testcontainers SQL Server
 - **Day 13 overview:** [docs/day13-overview.md](docs/day13-overview.md): JWT bearer auth, `[Authorize]` and policies, resource-based authorization, CORS, HTTPS/HSTS, rate limiting
+- **Day 14 overview:** [docs/day14-overview.md](docs/day14-overview.md): a nightly `BackgroundService`, `IHttpClientFactory` + resilience, `HybridCache`, health checks, Dockerfile, `docker compose` for the whole stack
 
 ```
 dotnet-learning/
 ├── docs/
 │   ├── learning-plan.md      the 3-week plan
 │   ├── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
-│   └── day08..13-overview.md how each day's API files connect
+│   └── day08..14-overview.md how each day's API files connect
 ├── global.json               pins the .NET 10 SDK (even if .NET 11 is installed)
-├── docker-compose.yml        local SQL Server for Week 2+
+├── docker-compose.yml        local SQL Server for Week 2+ (password in a git-ignored .env)
+├── .env.sample               copy to .env and choose the SA password
 ├── setup.sh                  installs/checks everything below
 ├── week1-csharp/day01..day05 the language (console apps)
 ├── week2-webapi/day06..day10 ASP.NET Core Web API + EF Core
@@ -84,6 +86,7 @@ Projects that read input (`tip-calculator`, `calculator-exercise`) need a real t
 | 11 | `day11/Library` | **Build:** the Day 10 API split into 4 projects (`Domain`, `Application`, `Infrastructure`, `Api`): project references pointing inward, `ILibraryDbContext`, `AddApplication()` / `AddInfrastructure()`, migrations with `--project` + `--startup-project`. Same behaviour as Day 10 |
 | 12 | `day12/Library` | **Build:** testing: 75 tests. xUnit v3 (`[Fact]`, `[Theory]`), NSubstitute fakes for `BookService`, `WebApplicationFactory<Program>` integration tests, Testcontainers SQL Server (borrow races, unique email race, `FakeTimeProvider` for overdue loans) |
 | 13 | `day13/Library` | **Build:** auth and security: JWT bearer (`dotnet user-jwts`), reads public / writes protected (secure by default), named policies + a resource-based `ActForMember` rule, 401 vs 403, CORS, HSTS, rate limiting (429), 107 tests, a Bruno collection |
+| 14 | `day14/Library` | **Build:** capstone: a nightly `BackgroundService` (overdue reminders, idempotent), an Open Library typed client with `AddStandardResilienceHandler` (retry, timeouts, circuit breaker), `HybridCache` with invalidation, `/health/live` + `/health/ready`, a multi-stage `Dockerfile`, `docker compose` (SQL → migration bundle → API), 145 tests |
 
 Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
 
@@ -93,7 +96,7 @@ Each Web API has a `.http` file with every request and its expected status code.
 > **Day 8 database.** `day08/LibraryApi` needs SQL Server running (see Setup) and the connection string in User Secrets. Inside the project folder:
 > ```bash
 > dotnet tool restore                      # EF Core CLI pinned in dotnet-tools.json
-> dotnet user-secrets set "ConnectionStrings:Library" "Server=localhost,1433;Database=Library;User Id=sa;Password=Learn_DotNet_2026!;TrustServerCertificate=True"
+> dotnet user-secrets set "ConnectionStrings:Library" "Server=localhost,1433;Database=Library;User Id=sa;Password=<your SA password>;TrustServerCertificate=True"
 > dotnet ef database update                # creates the database, tables and seed data
 > dotnet watch                             # http://localhost:5071/swagger
 > ```
@@ -119,6 +122,14 @@ Each Web API has a `.http` file with every request and its expected status code.
 > ```
 > Paste a librarian token into `@librarianToken` in `Library.Api.http`, or use the Bruno collection in `day13/Library/bruno` (copy `.env.sample` to `.env`, which is git-ignored). `dotnet test` runs 107 tests (Docker needed).
 
+> **Day 14 capstone.** `day14/Library` has its own User Secrets and database (`LibraryDay14`; run the same `dotnet ef database update` command once). `dotnet test` runs 145 tests (Docker needed). To run **the whole stack in Docker** (no SDK or User Secrets needed), from `week3-production/day14/Library`:
+> ```bash
+> cp .env.sample .env          # fill in MSSQL_SA_PASSWORD and JWT_SIGNING_KEY (.env is git-ignored)
+> docker compose up --build -d # SQL Server → migrations (once) → API on http://localhost:8080
+> docker compose down          # stop (data kept)   |   docker compose down -v → also delete the data
+> ```
+> Bruno has a **Docker** environment (port 8080) next to **Local** (5071).
+
 ## Setup (about 1 hour)
 
 ### 1. Run the setup script
@@ -143,12 +154,12 @@ SQL Server connection (a **local, throwaway** password for the Docker container 
 | -------- | ---------------------- |
 | Server   | `localhost,1433`       |
 | User     | `sa`                   |
-| Password | `Learn_DotNet_2026!` (local only) |
+| Password | the value of `MSSQL_SA_PASSWORD` in your `.env` (git-ignored; copy `.env.sample`) |
 
 Connection string (store it with `dotnet user-secrets`, never in `appsettings*.json`, see Day 8 above):
 
 ```
-Server=localhost,1433;Database=Library;User Id=sa;Password=Learn_DotNet_2026!;TrustServerCertificate=True
+Server=localhost,1433;Database=Library;User Id=sa;Password=<your SA password>;TrustServerCertificate=True
 ```
 
 Start / stop: `docker compose up -d` / `docker compose down` (data is kept in a Docker volume).

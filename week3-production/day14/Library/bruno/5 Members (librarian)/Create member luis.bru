@@ -1,0 +1,23 @@
+meta {
+  name: Create member as Luis → 403
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+body:json {
+  { "name": "Bruno Member", "email": "luis-try@example.com" }
+}
+
+assert {
+  res.status: eq 403
+}
