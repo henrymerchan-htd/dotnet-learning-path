@@ -1,0 +1,15 @@
+meta {
+  name: Run overdue job without token → 401
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/jobs/overdue-reminders
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

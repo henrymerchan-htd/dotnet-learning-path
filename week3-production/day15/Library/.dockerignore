@@ -1,0 +1,16 @@
+# Day 14 Step 6: what Docker must NOT send to the build ("build context").
+# Smaller context = faster builds; and secrets/local junk never end up in an image.
+**/bin/
+**/obj/
+**/TestResults/
+tests/
+bruno/
+**/*.http
+**/.env
+**/appsettings.*.local.json
+.git/
+.vs/
+.vscode/
+.idea/
+Dockerfile
+.dockerignore

@@ -1,0 +1,23 @@
+meta {
+  name: Create book as Luis → 403
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+body:json {
+  { "title": "Bruno book", "author": "Bruno Tester", "year": 2024 }
+}
+
+assert {
+  res.status: eq 403
+}

@@ -1,0 +1,93 @@
+# Day 15: the team's style rules, read by the COMPILER, the IDE (VS Code / Rider / Visual Studio)
+# and `dotnet format`. (NestJS: .eslintrc + .prettierrc in one file.)
+# Severity: none | suggestion (IDE hint) | warning (build warning) | error (build fails)
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml,csproj,props,slnx}]
+indent_size = 2
+
+[*.cs]
+# ── Style ───────────────────────────────────────────────────────────
+csharp_style_namespace_declarations = file_scoped:warning        # namespace X;  (not { })
+csharp_prefer_braces = true:warning                              # always { } on if/for/while
+dotnet_style_qualification_for_field = false:warning             # _repository, not this._repository
+csharp_style_var_when_type_is_apparent = true:suggestion
+dotnet_sort_system_directives_first = true
+
+# Unused usings (IDE0005) → a build warning. Needs GenerateDocumentationFile (Directory.Build.props).
+dotnet_diagnostic.IDE0005.severity = warning
+
+# ── Naming (Step 2's rules, now checked by the compiler: IDE1006) ────
+# Interfaces: IPascalCase
+dotnet_naming_rule.interfaces_start_with_i.symbols = interfaces
+dotnet_naming_rule.interfaces_start_with_i.style = i_prefix
+dotnet_naming_rule.interfaces_start_with_i.severity = warning
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.i_prefix.required_prefix = I
+dotnet_naming_style.i_prefix.capitalization = pascal_case
+
+# Private instance fields: _camelCase
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# Constants and static readonly: PascalCase (listed BEFORE the field rule would be ideal; rules
+# are matched most-specific first, and "const" is more specific than "private field")
+dotnet_naming_rule.constants_pascal.symbols = constants
+dotnet_naming_rule.constants_pascal.style = pascal
+dotnet_naming_rule.constants_pascal.severity = warning
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.static_readonly_pascal.symbols = static_readonly
+dotnet_naming_rule.static_readonly_pascal.style = pascal
+dotnet_naming_rule.static_readonly_pascal.severity = warning
+dotnet_naming_symbols.static_readonly.applicable_kinds = field
+dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+# async methods end in "Async"
+dotnet_naming_rule.async_methods_end_in_async.symbols = async_methods
+dotnet_naming_rule.async_methods_end_in_async.style = async_suffix
+dotnet_naming_rule.async_methods_end_in_async.severity = warning
+dotnet_naming_symbols.async_methods.applicable_kinds = method
+dotnet_naming_symbols.async_methods.required_modifiers = async
+dotnet_naming_style.async_suffix.required_suffix = Async
+dotnet_naming_style.async_suffix.capitalization = pascal_case
+
+# ── Analyzer decisions (every "off" has a reason, so the next person doesn't argue it again) ──
+# CA1848/CA1873: use [LoggerMessage] source-generated logging for speed. Worth it on HOT paths
+# (thousands of logs per second); for us a hint in the IDE is enough.
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1873.severity = suggestion
+# CA1716: "don't name a parameter like a keyword in ANOTHER .NET language" (e.g. VB's "to").
+# We are C#-only.
+dotnet_diagnostic.CA1716.severity = none
+
+# ── Exceptions, per folder ──────────────────────────────────────────
+# Controller actions: NO Async suffix on purpose (MVC strips it → CreatedAtAction breaks).
+[src/Library.Api/Controllers/*.cs]
+dotnet_naming_rule.async_methods_end_in_async.severity = none
+
+# Tests are named Method_Situation_Result, not "...Async".
+[tests/**.cs]
+dotnet_naming_rule.async_methods_end_in_async.severity = none
+# CA1707 "no underscores in names": our test names USE them on purpose (Method_Situation_Result).
+dotnet_diagnostic.CA1707.severity = none
+# CA1711 "don't end a type in Collection": xUnit's [CollectionDefinition] classes are named that way.
+dotnet_diagnostic.CA1711.severity = none
+
+# EF Core migrations are GENERATED: never lint them.
+[**/Migrations/*.cs]
+generated_code = true

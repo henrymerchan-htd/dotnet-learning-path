@@ -11,13 +11,16 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 - **Day 12 overview:** [docs/day12-overview.md](docs/day12-overview.md): xUnit unit tests, NSubstitute fakes, `WebApplicationFactory` integration tests, Testcontainers SQL Server
 - **Day 13 overview:** [docs/day13-overview.md](docs/day13-overview.md): JWT bearer auth, `[Authorize]` and policies, resource-based authorization, CORS, HTTPS/HSTS, rate limiting
 - **Day 14 overview:** [docs/day14-overview.md](docs/day14-overview.md): a nightly `BackgroundService`, `IHttpClientFactory` + resilience, `HybridCache`, health checks, Dockerfile, `docker compose` for the whole stack
+- **Day 15 overview:** [docs/day15-overview.md](docs/day15-overview.md): naming conventions, `.editorconfig` + analyzers + `dotnet format`, async pitfalls (thread pool starvation demo), how to read an unknown .NET repo
+- **First-week .NET questions:** [docs/first-week-questions.md](docs/first-week-questions.md): which libraries and patterns the team uses (ORM, validation, MediatR, mapping, logging, auth, testing…), with the common options for each
 
 ```
 dotnet-learning/
 ├── docs/
 │   ├── learning-plan.md      the 3-week plan
 │   ├── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
-│   └── day08..14-overview.md how each day's API files connect
+│   ├── day08..15-overview.md how each day's API files connect
+│   └── first-week-questions.md   questions for the first week on the project
 ├── global.json               pins the .NET 10 SDK (even if .NET 11 is installed)
 ├── docker-compose.yml        local SQL Server for Week 2+ (password in a git-ignored .env)
 ├── .env.sample               copy to .env and choose the SA password
@@ -87,6 +90,7 @@ Projects that read input (`tip-calculator`, `calculator-exercise`) need a real t
 | 12 | `day12/Library` | **Build:** testing: 75 tests. xUnit v3 (`[Fact]`, `[Theory]`), NSubstitute fakes for `BookService`, `WebApplicationFactory<Program>` integration tests, Testcontainers SQL Server (borrow races, unique email race, `FakeTimeProvider` for overdue loans) |
 | 13 | `day13/Library` | **Build:** auth and security: JWT bearer (`dotnet user-jwts`), reads public / writes protected (secure by default), named policies + a resource-based `ActForMember` rule, 401 vs 403, CORS, HSTS, rate limiting (429), 107 tests, a Bruno collection |
 | 14 | `day14/Library` | **Build:** capstone: a nightly `BackgroundService` (overdue reminders, idempotent), an Open Library typed client with `AddStandardResilienceHandler` (retry, timeouts, circuit breaker), `HybridCache` with invalidation, `/health/live` + `/health/ready`, a multi-stage `Dockerfile`, `docker compose` (SQL → migration bundle → API), 145 tests |
+| 15 | `day15/Library` | **Polish:** the capstone after a self-review: naming fixes, `.editorconfig` + `Directory.Build.props` (analyzers in the build, warnings → errors in CI), `dotnet format`, culture-safe formatting (CA1305). Plus: reading the `dotnet/eShop` repo and a first-week questions list |
 
 Each Web API has a `.http` file with every request and its expected status code. Swagger UI is at `/swagger` (Development only).
 

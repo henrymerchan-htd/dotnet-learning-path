@@ -1,0 +1,19 @@
+meta {
+  name: Delete book as Ana → 204
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/books/{{bookId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+assert {
+  res.status: eq 204
+}

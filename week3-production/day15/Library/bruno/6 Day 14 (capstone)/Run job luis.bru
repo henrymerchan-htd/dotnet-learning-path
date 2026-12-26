@@ -1,0 +1,19 @@
+meta {
+  name: Run overdue job as Luis (member) → 403
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/jobs/overdue-reminders
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+assert {
+  res.status: eq 403
+}

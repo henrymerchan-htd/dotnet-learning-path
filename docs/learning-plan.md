@@ -229,14 +229,14 @@ Note: .NET 11 and C# 15 shipped in November 2026. Most tutorials above apply to 
 
 ### Progress checklist
 
-- [ ] Setup done: SDK, IDE, SQL Server in Docker, repo
-- [ ] Week 1: console apps for Days 1–5 committed
+- [x] Setup done: SDK, IDE, SQL Server in Docker, repo
+- [x] Week 1: console apps for Days 1–5 committed
 - [ ] Can explain value vs reference types and nullable reference types
 - [ ] Can write LINQ queries without looking them up
-- [ ] Week 2: CRUD API on SQL Server with migrations
+- [x] Week 2: CRUD API on SQL Server with migrations
 - [ ] Can explain DI lifetimes and why Scoped-in-Singleton breaks
-- [ ] Week 3: layered solution with unit + integration tests
-- [ ] JWT auth, background job and Docker compose working
-- [ ] First-week questions list ready for the project
+- [x] Week 3: layered solution with unit + integration tests
+- [x] JWT auth, background job and Docker compose working
+- [x] First-week questions list ready for the project ([first-week-questions.md](first-week-questions.md))
 
 If a day runs over, cut the "Build" stretch goals, not the review days (5, 10, 15). Those days are what make the rest stick.

@@ -1,0 +1,21 @@
+meta {
+  name: Catalog for book 1 (Open Library; run twice to see the cache)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/books/1/catalog
+  body: none
+  auth: none
+}
+
+docs {
+  Needs internet. 503 "Catalog unavailable" means Open Library is down: the API
+  retried, timed out or the circuit breaker is open. The 2nd call is served from HybridCache.
+}
+
+assert {
+  res.status: eq 200
+  res.body.catalog.firstPublishYear: eq 2008
+}

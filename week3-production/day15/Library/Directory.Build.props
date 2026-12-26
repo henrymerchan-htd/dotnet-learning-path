@@ -1,0 +1,19 @@
+<!--
+  Day 15: settings for EVERY project under this folder (MSBuild finds this file automatically).
+  One place instead of repeating them in 6 .csproj files. (NestJS: a shared tsconfig.base.json.)
+-->
+<Project>
+  <PropertyGroup>
+    <!-- The .NET analyzers (CAxxxx rules: bugs, performance, security). "recommended" = a sensible set. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Also check the .editorconfig STYLE rules (IDExxxx) during `dotnet build`, not only in the IDE. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed for IDE0005 (unused usings) to run in the build. The XML file itself isn't used. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- ...which then asks for /// comments on every public member: not our team rule. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- In CI (the CI variable is set by GitHub Actions / Azure Pipelines), a warning FAILS the build.
+         Locally they stay warnings, so you can work in peace. -->
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

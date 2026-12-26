@@ -1,0 +1,15 @@
+meta {
+  name: Get the deleted book → 404
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/books/{{bookId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}

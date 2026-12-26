@@ -1,0 +1,23 @@
+meta {
+  name: Update book as Ana → 204
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/books/{{bookId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  { "title": "Bruno book (edited)", "author": "Bruno Tester", "year": 2025 }
+}
+
+assert {
+  res.status: eq 204
+}

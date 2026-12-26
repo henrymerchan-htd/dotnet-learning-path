@@ -1,0 +1,32 @@
+meta {
+  name: Create member as Ana → 201
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{anaToken}}
+}
+
+body:json {
+  { "name": "Bruno Member", "email": "{{memberEmail}}" }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  // a unique email on every run, so the unique index never blocks a re-run
+  bru.setVar("memberEmail", `bruno-${Date.now()}@example.com`);
+}
+
+script:post-response {
+  bru.setVar("memberId", res.body.id);
+}

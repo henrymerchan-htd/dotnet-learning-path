@@ -1,0 +1,16 @@
+meta {
+  name: Catalog for an unknown book → 404
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/books/999999/catalog
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.title: eq Book not found
+}

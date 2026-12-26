@@ -1,0 +1,23 @@
+meta {
+  name: Renew 7 days → 200
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/loans/{{loanId}}/renew
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+body:json {
+  { "days": 7 }
+}
+
+assert {
+  res.status: eq 200
+}

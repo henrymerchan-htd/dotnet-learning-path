@@ -14,14 +14,16 @@ namespace Library.Api.IntegrationTests.Jobs;
 // The work is a fake; the clock is fake, so "wait until 02:00" takes milliseconds.
 public class OverdueReminderJobTests : IAsyncDisposable
 {
-    private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
+    // Read the token WHEN USED, not once in the constructor: with [Fact(Timeout = ...)] xUnit creates
+    // the token that fires at the timeout for the test METHOD (analyzer xUnit1069).
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 25, 1, 0, 0, TimeSpan.Zero));   // 01:00 UTC
     private readonly IOverdueReminderService _work = Substitute.For<IOverdueReminderService>();
     private readonly ILogger<OverdueReminderJob> _logger = Substitute.For<ILogger<OverdueReminderJob>>();
     private readonly OverdueReminderJobStatus _status = new();
     private OverdueReminderJob? _job;
 
-    private async Task StartJobAsync(bool enabled = true, bool runOnStartup = false)
+    private async Task StartJobAsync(CancellationToken ct, bool enabled = true, bool runOnStartup = false)
     {
         // The job gets the work through a SCOPE, exactly like in the real app.
         ServiceProvider services = new ServiceCollection().AddScoped(_ => _work).BuildServiceProvider();
@@ -29,7 +31,7 @@ public class OverdueReminderJobTests : IAsyncDisposable
         options.CurrentValue.Returns(new OverdueReminderOptions { Enabled = enabled, RunOnStartup = runOnStartup, RunAtUtc = new(2, 0) });
 
         _job = new OverdueReminderJob(services.GetRequiredService<IServiceScopeFactory>(), _clock, options, _logger, _status);
-        await _job.StartAsync(_ct);
+        await _job.StartAsync(ct);
     }
 
     // The job logs "Next overdue reminder run in ..." right before it starts waiting.
@@ -38,7 +40,7 @@ public class OverdueReminderJobTests : IAsyncDisposable
     {
         for (int i = 0; i < 500 && LogCount("Next overdue reminder run") < times; i++)
         {
-            await Task.Delay(10, _ct);
+            await Task.Delay(10, Ct);
         }
         Assert.Equal(times, LogCount("Next overdue reminder run"));
     }
@@ -50,7 +52,7 @@ public class OverdueReminderJobTests : IAsyncDisposable
     {
         for (int i = 0; i < 500 && _work.ReceivedCalls().Count() < expected; i++)
         {
-            await Task.Delay(10, _ct);
+            await Task.Delay(10, Ct);
         }
         Assert.Equal(expected, _work.ReceivedCalls().Count());
     }
@@ -58,11 +60,11 @@ public class OverdueReminderJobTests : IAsyncDisposable
     [Fact(Timeout = 10_000)]   // a broken schedule could loop forever: FAIL after 10 s instead of hanging the run
     public async Task RunsAtTwoAmUtc_ThenEveryDay()
     {
-        await StartJobAsync();
+        await StartJobAsync(TestContext.Current.CancellationToken);
         await WaitUntilSleepingAsync(1);
 
         _clock.Advance(TimeSpan.FromMinutes(59));          // 01:59 → not yet
-        await Task.Delay(50, _ct);
+        await Task.Delay(50, Ct);
         Assert.Empty(_work.ReceivedCalls());
 
         _clock.Advance(TimeSpan.FromMinutes(1));           // 02:00 → run #1
@@ -78,7 +80,7 @@ public class OverdueReminderJobTests : IAsyncDisposable
     {
         _work.SendRemindersAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("SQL is down"));
 
-        await StartJobAsync(runOnStartup: true);
+        await StartJobAsync(TestContext.Current.CancellationToken, runOnStartup: true);
         await WaitUntilSleepingAsync(1);                    // it reached the loop AFTER the failure
 
         Assert.False(_job!.ExecuteTask!.IsCompleted);      // still alive (an escaped exception would stop the app)
@@ -90,11 +92,11 @@ public class OverdueReminderJobTests : IAsyncDisposable
     [Fact(Timeout = 10_000)]
     public async Task Disabled_NeverRuns()
     {
-        await StartJobAsync(enabled: false, runOnStartup: true);
+        await StartJobAsync(TestContext.Current.CancellationToken, enabled: false, runOnStartup: true);
 
         // .NET 10: StartAsync runs ExecuteAsync on a BACKGROUND thread, so wait for it to end
         // (with a limit). Disabled → it ends almost at once, by itself, without being stopped.
-        await _job!.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5), _ct);
+        await _job!.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5), Ct);
         _clock.Advance(TimeSpan.FromDays(2));
         Assert.Empty(_work.ReceivedCalls());
     }

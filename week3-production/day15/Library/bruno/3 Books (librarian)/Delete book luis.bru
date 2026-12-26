@@ -1,0 +1,19 @@
+meta {
+  name: Delete book as Luis → 403
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/api/books/{{bookId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+assert {
+  res.status: eq 403
+}

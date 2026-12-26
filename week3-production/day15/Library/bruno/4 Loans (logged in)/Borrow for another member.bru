@@ -1,0 +1,28 @@
+meta {
+  name: Borrow as Luis for member 1 → 403
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/loans
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{luisToken}}
+}
+
+body:json {
+  { "bookId": {{loanBookId}}, "memberId": 1 }
+}
+
+assert {
+  res.status: eq 403
+}
+
+docs {
+  Day 13 Step 4: Luis's token has member_id = 2, so he can only borrow for member 2.
+  Policy "ActForMember" (SameMemberOrLibrarianHandler) → 403.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Borrow without token → 401
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/loans
+  body: json
+  auth: none
+}
+
+body:json {
+  { "bookId": {{loanBookId}}, "memberId": 2 }
+}
+
+assert {
+  res.status: eq 401
+}
