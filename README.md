@@ -2,6 +2,7 @@
 
 Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from Node / TypeScript / NestJS. One folder per day, each with small runnable projects and comments explaining the code.
 
+- **Learn interactively:** the [`/tutor` skill](#learn-with-claude-the-tutor-skill) in Claude Code gives you each day's exercise, hints, a code check and quizzes
 - **The plan:** [docs/learning-plan.md](docs/learning-plan.md): daily topics, builds and links to the official docs
 - **Node → C# notes:** [docs/node-vs-csharp.md](docs/node-vs-csharp.md): one-line translations for every new idea
 - **Day 8 overview:** [docs/day08-overview.md](docs/day08-overview.md): how the Web API + EF Core files connect, one line per file
@@ -16,6 +17,10 @@ Study workspace for a 3-week C# / .NET 10 plan, aimed at developers coming from 
 
 ```
 dotnet-learning/
+├── .claude/
+│   ├── CLAUDE.md             context every Claude Code session reads (who the learner is, repo map, rules)
+│   └── skills/tutor/         the /tutor skill: SKILL.md (modes), days.md (exercises), quizzes.md
+├── practice/                 YOUR attempts, one folder per day (git-ignored except its README)
 ├── docs/
 │   ├── learning-plan.md      the 3-week plan
 │   ├── node-vs-csharp.md     "in Node I'd do X, in C# it's Y"
@@ -29,6 +34,49 @@ dotnet-learning/
 ├── week2-webapi/day06..day10 ASP.NET Core Web API + EF Core
 └── week3-production/day11..day15
 ```
+
+## Learn with Claude: the `/tutor` skill
+
+The day folders are **finished solutions**. Reading them is useful, but you learn much more by **building each day yourself first** and then comparing. The `/tutor` skill in [Claude Code](https://claude.com/claude-code) guides you through that: it gives you the exercise step by step, hints instead of answers, checks your code against the reference, and quizzes you.
+
+**Start:** open Claude Code in the repo root (`claude`) and type `/tutor`. The skill and the project context load automatically from `.claude/`.
+
+| Command | What happens |
+| --- | --- |
+| `/tutor` or `/tutor status` | Where you are: which days look done, what to do next |
+| `/tutor day 9` | Starts Day 9: the goal, what's new compared with NestJS, and **step 1** of the exercise. You build it in `practice/day09/` |
+| `/tutor next` | The next step of the current exercise (one at a time) |
+| `/tutor hint` | One hint for the current step, never the full solution |
+| `/tutor check` | Builds your `practice/dayNN/` code and reviews it against the reference: ✅ what's right, ⚠️ what's missing, 💡 the .NET way |
+| `/tutor solution` | Only now: walks you through the reference solution and **why** it's written that way |
+| `/tutor quiz 11` | 5 questions on Day 11, one at a time, with feedback and a score |
+| `/tutor explain HybridCache` | A short, simple explanation: an analogy, a table, the real code from this repo, the NestJS equivalent |
+| `/tutor compare 13 14` | What changed between two days, file by file |
+
+You can also just talk normally ("I'm stuck on the migration", "why Scoped and not Singleton?"); the tutor stays in the same style.
+
+**A typical day:**
+
+```
+/tutor day 8          → goal + step 1
+...write code in practice/day08/...
+/tutor hint           → when stuck
+/tutor next           → step 2, 3, ...
+/tutor check          → review against week2-webapi/day08
+/tutor quiz 8         → 5 questions
+```
+
+**How it's built** (edit these files to improve the tutor; they're committed so every teammate gets the same tutor):
+
+| File | What it holds |
+| --- | --- |
+| `.claude/CLAUDE.md` | Context for every session: the learner comes from NestJS, explain simply and step by step, the repo map, and the rules (no secrets in git or in the chat, commit only when asked, no AI attribution on commits, don't edit the reference solutions) |
+| `.claude/skills/tutor/SKILL.md` | The tutor itself: the modes above, how `check` reviews code, and the rule **"never show the solution before the learner has tried"** |
+| `.claude/skills/tutor/days.md` | For each of the 15 days: the goal, the exercise steps, the reference folder and the key ideas |
+| `.claude/skills/tutor/quizzes.md` | 5 questions per day with model answers (for the tutor, not for you) |
+| `practice/` | Your workspace. Everything except its README is git-ignored, so your attempts never end up in the repo |
+
+Personal Claude settings go in `.claude/settings.local.json` (git-ignored).
 
 ## How to run any example
 

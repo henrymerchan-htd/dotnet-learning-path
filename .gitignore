@@ -15,3 +15,10 @@ efbundle*
 # Local secrets: SA password, dev JWTs and keys (Day 13–14). Commit only the .env.sample files.
 .env
 **/bruno/.env
+
+# Learners' own attempts (the /tutor skill), keep only the README
+practice/*
+!practice/README.md
+
+# Personal Claude Code settings (the shared ones live in .claude/ and are committed)
+.claude/settings.local.json
